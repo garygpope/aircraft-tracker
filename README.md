@@ -64,7 +64,7 @@ position and the display radius are in `traffic.js`. The backend radius is in
 
 One server-side recorder samples every five seconds, whether or not a browser is open. **All observed aircraft within 10 km** go into one log, with a **rolling 30-day** retention window. Near-home (2 km) and military evidence remain stored metadata. A gap of ten minutes starts a new movement. Counts describe observed movements, rather than verified airport arrivals or departures. Closest-to-home live focus is unchanged.
 
-Each summary saves first/last seen, closest approach time/distance, altitude, GS, IAS, vertical rate, track, squawk, emergency and category at closest approach, aircraft/callsign/airline, available route/source/flight number, and military status/reason. Missing fields remain null. Stronger military evidence persists within a passage; a pending lookup does not erase a known route for the same callsign. No coordinates, tracks or raw receiver snapshots are stored.
+Each summary saves first/last seen, closest approach time/distance, altitude, GS, IAS, vertical rate, track, squawk, emergency and category at closest approach, aircraft/callsign/airline, available route/source/flight number, and military status/reason. Missing fields remain null. Stronger military evidence persists within a passage; a pending lookup does not erase a known route for the same callsign. No coordinates, trajectory trails or raw receiver snapshots are stored. Compact movement-profile counters, altitude bounds and heading-change evidence are retained alongside the existing closest-approach readings.
 
 The table supports rolling last-hour, three-hour, seven-day, fourteen-day and thirty-day windows; today from Dublin midnight; last night from 23:00 yesterday to 07:00 today; date/time ranges (minute precision); and individual nights. Date controls have their own row above airline/origin/destination dropdowns, the movement-type dropdown (all, Dublin departure, Dublin arrival, unknown), and a flight-number/callsign text box. The table shows flight numbers separately from callsigns and aircraft type, with pagination. Tapping a movement opens a full-width details panel below its row; only one movement can be open at a time. A keyboard-accessible callsign button and Close details button offer the same interaction. Open details are preserved during automatic refresh when the movement remains on the page. The live route-source note is removed; provenance remains in the log table and details. All four categorical pickers offer Unknown; missing airline, origin and destination use the explicit `__unknown__` filter value. Ground speed is omitted from the live card, log table and visible statistics; stored observations and CSV retain it. The replacement Busiest hour card counts movements in each dated Dublin clock hour across the complete filtered selection, choosing the latest hour on ties. Dropdown choices cover the full retained log and match exactly; flight-number searches allow partial matches. Other field refinements and sorting controls are not exposed in the page. Statistics remain together with the log and follow the same selected dates and filters. Statistics and CSV cover **every matching record**, independently of the visible page. Unknown measurements are excluded from averages, with sample counts shown. CSV protects against spreadsheet formula injection and includes Dublin UTC offsets to disambiguate clock changes. Night is based on **closestAt**, from 23:00 inclusive to 07:00 exclusive in **Europe/Dublin**, labelled by its starting date. Clock-change nights therefore span seven or nine real hours as appropriate.
 
@@ -138,6 +138,13 @@ EAI identity is corrected to Aer Lingus Regional (Emerald Airlines); the primary
 Indicated airspeed uses receiver `ias`, separately from ground speed; absent IAS is never inferred from GS. Both show knots and km/h.
 
 Fallbacks also run if the primary Dublin route conflicts with a low aircraft climbing/descending. Arrival/departure cache entries are separate so a previous movement cannot suppress a new lookup. These are consistency filters, not flight-plan verification.
+
+## Registrations, notable movements and observed runway use
+
+The live card, movement details and CSV include aircraft registration when the free
+adsbdb aircraft registry or HexDB supplies it. Missing registrations are backfilled
+in the retained log, without changing recorded times, closest distances or readings.
+Registry source and lookup time stay in expanded details and CSV.
 
 ## Pi recorder reliability
 

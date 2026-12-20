@@ -100,7 +100,9 @@ class RouteLookupService(
                 else selected.airline?.takeIf { it.name.isNotBlank() }
                     ?: primary.airline?.takeIf { it.name.isNotBlank() }
                     ?: lookupAirline(callsign)
-                val result = selected.copy(airline = airline)
+                val agreement = listOfNotNull(primary, secondary, third).count { it.status == "found" &&
+                    it.origin?.icao_code == selected.origin?.icao_code && it.destination?.icao_code == selected.destination?.icao_code }
+                val result = selected.copy(airline = airline, agreements = agreement.coerceAtLeast(1), checkedAt = clock())
                 val ttl = when {
                     usable(result) -> 60 * 60_000L
                     result.status == "not-found" || result.status == "found" -> 5 * 60_000L

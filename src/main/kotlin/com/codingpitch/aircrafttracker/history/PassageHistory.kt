@@ -1,6 +1,7 @@
 package com.codingpitch.aircrafttracker.history
 
 import com.codingpitch.aircrafttracker.model.Aircraft
+import com.codingpitch.aircrafttracker.model.*
 import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -39,7 +40,10 @@ data class Passage(
     val reportedFlightNumber: String? = null,
     val aircraftType: String? = null,
     val aircraftTypeCode: String? = null,
-    val aircraftTypeSource: String? = null
+    val aircraftTypeSource: String? = null,
+    val movementEvidence: MovementEvidence? = null,
+    val registration: String? = null, val registrationSource: String? = null, val registrationCheckedAt: Long? = null,
+    val airlineIata: String? = null, val reportedRoute: ReportedRoute? = null,
 )
 
 @Serializable
@@ -107,7 +111,7 @@ class PassageHistory(
         p.firstSeenAt <= p.closestAt && p.closestAt <= p.lastSeenAt &&
         p.lastSeenAt <= clock() && p.closestDistanceKm.isFinite() &&
         p.closestDistanceKm >= 0 && p.closestDistanceKm <= radiusKm &&
-        listOf(p.flight, p.airlineName, p.origin, p.destination, p.routeStatus, p.militaryBasis, p.aircraftType, p.aircraftTypeCode, p.aircraftTypeSource).all { it == null || it.length <= 120 }
+        listOf(p.flight, p.airlineName, p.origin, p.destination, p.routeStatus, p.militaryBasis, p.aircraftType, p.aircraftTypeCode, p.aircraftTypeSource, p.registration, p.registrationSource).all { it == null || it.length <= 120 }
 
     private fun prune(now: Long) {
         if (passages.removeAll { it.closestAt < now - retentionDays * 86_400_000L }) dirty = true
@@ -199,7 +203,13 @@ class PassageHistory(
                 reportedFlightNumber = if (keepRoute) previous?.reportedFlightNumber else if (p.routeStatus == "found") p.reportedFlightNumber?.take(120) else null,
                 aircraftType = p.aircraftType?.take(120) ?: previous?.aircraftType,
                 aircraftTypeCode = p.aircraftTypeCode?.take(120) ?: previous?.aircraftTypeCode,
-                aircraftTypeSource = p.aircraftTypeSource?.take(120) ?: previous?.aircraftTypeSource
+                aircraftTypeSource = p.aircraftTypeSource?.take(120) ?: previous?.aircraftTypeSource,
+                movementEvidence = MovementClassifier.observe(previous?.movementEvidence, p, now),
+                registration = p.registration ?: previous?.registration,
+                registrationSource = p.registrationSource ?: previous?.registrationSource,
+                registrationCheckedAt = p.registrationCheckedAt ?: previous?.registrationCheckedAt,
+                airlineIata = p.airlineIata ?: previous?.airlineIata,
+                reportedRoute = previous?.reportedRoute ?: p.reportedRoute,
             )
             if (index < 0) passages.add(entry) else passages[index] = entry
             dirty = true
@@ -241,6 +251,8 @@ class PassageHistory(
             listOf(current.origin, current.destination).any { it?.endsWith(" (DUB)") == true || it?.endsWith(" (EIDW)") == true }
         val fillRoute = !hasRoute && usable && route.hasDublinRoute()
         val updated = current.copy(
+            airlineIata = current.airlineIata ?: route.airline?.iata,
+            reportedRoute = current.reportedRoute ?: route.reported(),
             airlineName = current.airlineName?.takeIf { it.isNotBlank() } ?: route.airline?.name?.takeIf { it.isNotBlank() }?.take(120),
             origin = if (fillRoute) route.origin?.label()?.take(120) else current.origin,
             destination = if (fillRoute) route.destination?.label()?.take(120) else current.destination,
@@ -256,14 +268,18 @@ class PassageHistory(
 
     @Synchronized
     fun enrichType(hex: String, type: com.codingpitch.aircrafttracker.aircraft.AircraftTypeResult): Boolean {
-        if (closed || !enabled || type.status != "found" || type.label.isNullOrBlank()) return false
+        if (closed || !enabled || type.status != "found") return false
         var changed = false
         for (index in passages.indices) {
             val p = passages[index]
-            if (p.hex.equals(hex, true) && p.aircraftType.isNullOrBlank()) {
-                passages[index] = p.copy(aircraftType = type.label.take(120), aircraftTypeCode = type.code?.take(120), aircraftTypeSource = type.source?.take(120))
-                changed = true
-            }
+            if (!p.hex.equals(hex, true)) continue
+            val updated = p.copy(
+                aircraftType = p.aircraftType ?: type.label?.take(120), aircraftTypeCode = p.aircraftTypeCode ?: type.code?.take(120),
+                aircraftTypeSource = p.aircraftTypeSource ?: if (type.label != null) type.source?.take(120) else null,
+                registration = p.registration ?: type.registration,
+                registrationSource = p.registrationSource ?: if (type.registration != null) type.registrationSource ?: type.source else null,
+                registrationCheckedAt = p.registrationCheckedAt ?: if (type.registration != null) type.checkedAt else null)
+            if (updated != p) { passages[index] = updated; changed = true }
         }
         if (changed) dirty = true
         return changed

@@ -74,7 +74,10 @@ class AircraftService(
                     airlineIcao = route.airline?.icao,
                     airlineIata = route.airline?.iata,
                     reportedFlightNumber = if (usable) route.reportedFlightNumber else null,
-                    aircraftType = type?.label, aircraftTypeCode = type?.code, aircraftTypeSource = type?.source)
+                    aircraftType = type?.label, aircraftTypeCode = type?.code, aircraftTypeSource = type?.source, registration = type?.registration,
+                    registrationSource = if (type?.registration != null) type.registrationSource ?: type.source else null,
+                    registrationCheckedAt = if (type?.registration != null) type.checkedAt else null,
+                    reportedRoute = route.reported())
             }
         }
     }

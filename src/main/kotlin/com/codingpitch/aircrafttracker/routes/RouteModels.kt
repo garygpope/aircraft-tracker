@@ -39,8 +39,13 @@ data class RouteResult(
     val destination: RouteAirport? = null,
     val airline: RouteAirline? = null,
     val reportedFlightNumber: String? = null,
-    val source: String = "adsbdb"
+    val source: String = "adsbdb",
+    val agreements: Int = 1, val checkedAt: Long = 0
 ) {
+    fun reported(): com.codingpitch.aircrafttracker.model.ReportedRoute? =
+        if (status == "found" && origin != null && destination != null && origin.icao_code != destination.icao_code)
+            com.codingpitch.aircrafttracker.model.ReportedRoute(origin.label(), destination.label(), origin.icao_code, destination.icao_code,
+                source, checkedAt, agreements, reportedFlightNumber) else null
     fun hasDublinRoute() = status == "found" && origin?.icao_code != destination?.icao_code &&
         (origin?.icao_code == "EIDW" || destination?.icao_code == "EIDW")
 

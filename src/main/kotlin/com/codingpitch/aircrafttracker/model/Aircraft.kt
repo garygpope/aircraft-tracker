@@ -35,5 +35,7 @@ data class Aircraft(
     val reportedFlightNumber: String? = null,
     val aircraftType: String? = null,
     val aircraftTypeCode: String? = null,
-    val aircraftTypeSource: String? = null
+    val aircraftTypeSource: String? = null,
+    val registration: String? = null, val registrationSource: String? = null, val registrationCheckedAt: Long? = null,
+    val reportedRoute: ReportedRoute? = null, val signals: FlightSignals = FlightSignals(),
 )
