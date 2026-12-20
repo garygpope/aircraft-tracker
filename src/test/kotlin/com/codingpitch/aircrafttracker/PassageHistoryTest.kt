@@ -11,6 +11,28 @@ import kotlin.test.*
 import kotlinx.coroutines.*
 
 class PassageHistoryTest {
+    @Test fun `large archive saves do not retain archive sized direct buffers on IO workers`() {
+        val directory = Files.createTempDirectory("history-direct-memory")
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            val file = directory.resolve("log.json")
+            val history = PassageHistory(file)
+            history.observe((0 until 2500).map { aircraft(it.toString(16).padStart(6, '0')) })
+            worker.submit {
+                val pool = java.lang.management.ManagementFactory.getPlatformMXBeans(java.lang.management.BufferPoolMXBean::class.java)
+                    .single { it.name == "direct" }
+                val before = pool.memoryUsed
+                history.flush(force = true)
+                assertTrue(Files.size(file) > 1024 * 1024, "Exercise a multi-megabyte log")
+                assertTrue(pool.memoryUsed - before < 512 * 1024, "A save must not cache the whole log in direct memory")
+            }.get()
+            assertEquals(2500, PassageHistory(file).snapshot(all = true).entries.size)
+        } finally {
+            worker.shutdownNow()
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     private fun aircraft(hex: String = "near", distance: Double = 1.0, altitude: Int = 2000) = Aircraft(
         hex = hex, flight = "TEST123", origin = "Paris (CDG)", destination = "Dublin (DUB)",
         track = 250.0, mag_heading = null, squawk = null, emergency = null, category = null,

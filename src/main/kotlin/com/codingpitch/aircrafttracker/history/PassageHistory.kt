@@ -286,14 +286,29 @@ class PassageHistory(
                 removeCount++
             }
             if (removeCount > 0) { capacityLimitedAt = clock(); passages.subList(0, removeCount).clear() }
-            val bytes = json.encodeToString(passages.toList()).toByteArray(Charsets.UTF_8)
-            require(bytes.size <= maxFileBytes)
+            require(byteCount <= maxFileBytes)
             val target = file.toAbsolutePath()
             Files.createDirectories(target.parent)
             val temporary = target.resolveSibling(target.fileName.toString() + ".tmp")
             FileChannel.open(temporary, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE).use { channel ->
-                val buffer = ByteBuffer.wrap(bytes)
-                while (buffer.hasRemaining()) channel.write(buffer)
+                // Heap-backed channel writes use a temporary direct buffer per worker.
+                // Bound each write so rotating IO workers cannot retain an archive-sized buffer.
+                fun write(bytes: ByteArray) {
+                    var offset = 0
+                    while (offset < bytes.size) {
+                        val length = minOf(16 * 1024, bytes.size - offset)
+                        val buffer = ByteBuffer.wrap(bytes, offset, length)
+                        while (buffer.hasRemaining()) channel.write(buffer)
+                        offset += length
+                    }
+                }
+                // Serialize one movement at a time, avoiding multiple whole-archive heap copies.
+                write(byteArrayOf('['.code.toByte()))
+                passages.forEachIndexed { index, passage ->
+                    if (index > 0) write(byteArrayOf(','.code.toByte()))
+                    write(json.encodeToString(passage).toByteArray(Charsets.UTF_8))
+                }
+                write(byteArrayOf(']'.code.toByte()))
                 channel.force(true)
             }
             // An interrupted write cannot truncate the last successfully saved history.

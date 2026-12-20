@@ -72,7 +72,7 @@ class ApplicationServices(config: ApplicationConfig) : Closeable {
         radiusKm = 10.0,
         enabled = historyEnabled
     )
-    private val historyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val historyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + backgroundFailureHandler())
 
     init {
         history.importLegacy(listOf(legacyFile, Path.of(config.propertyOrNull("history.military-file")?.getString()

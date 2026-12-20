@@ -138,3 +138,21 @@ EAI identity is corrected to Aer Lingus Regional (Emerald Airlines); the primary
 Indicated airspeed uses receiver `ias`, separately from ground speed; absent IAS is never inferred from GS. Both show knots and km/h.
 
 Fallbacks also run if the primary Dublin route conflicts with a low aircraft climbing/descending. Arrival/departure cache entries are separate so a previous movement cannot suppress a new lookup. These are consistency filters, not flight-plan verification.
+
+## Pi recorder reliability
+
+The Pi service applies `deploy/pi/95-tracker-reliability.conf`. It keeps the existing
+192 MB heap and 64 MB direct-memory limits, caps temporary NIO buffer caching at
+16 KB per buffer, and exits on JVM memory exhaustion. Apply with `systemctl daemon-reload`
+and a tracker restart. The recorder writes one movement at a time in bounded chunks,
+then syncs and atomically replaces the file; the previous good log survives an interrupted
+save. Unhandled failures in essential background jobs terminate the process so systemd's
+`Restart=on-failure` recovers the recorder as well as the web server. Ordinary failed
+network lookups and disk-write exceptions remain retryable without restarting.
+
+When checking health, verify that `health[0].lastSampleAt` from `/api/data/logbook`
+keeps advancing, rather than relying on `systemctl is-active` alone. A Java process can
+otherwise remain alive after a background task fails. On 2 December 2026 the recorder
+stopped after direct-memory exhaustion during a whole-log file write; its HTTP server
+remained available. This repair bounds buffer use and removes whole-log serialization
+copies. Receiver data during an unrecorded gap cannot be reconstructed by this app.
