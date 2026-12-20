@@ -146,6 +146,16 @@ adsbdb aircraft registry or HexDB supplies it. Missing registrations are backfil
 in the retained log, without changing recorded times, closest distances or readings.
 Registry source and lookup time stay in expanded details and CSV.
 
+Observed runway use separates arrivals and departures. New movements retain compact
+centre-line vote counts rather than position trails; older records support direction
+only. Three consistent movements establish a pattern. Long gaps and stale evidence
+become uncertain, and direction changes show an interval rather than an invented exact
+switch time. Runway thresholds use the AirNav Ireland EIDW AIP effective 26 November
+2026. These are inferred observations, never official active-runway status.
+`GET /api/data/runways` accepts the log date parameters and optional Dublin-local `at`
+(minute precision). Airline/route filters do not affect runway estimates. The public
+log and CSV retain the normal rolling 30-day storage limits.
+
 ## Pi recorder reliability
 
 The Pi service applies `deploy/pi/95-tracker-reliability.conf`. It keeps the existing

@@ -44,6 +44,7 @@ data class Passage(
     val movementEvidence: MovementEvidence? = null,
     val registration: String? = null, val registrationSource: String? = null, val registrationCheckedAt: Long? = null,
     val airlineIata: String? = null, val reportedRoute: ReportedRoute? = null,
+    val signals: FlightSignals = FlightSignals(), val runwayEvidence: RunwayEvidence? = null
 )
 
 @Serializable
@@ -210,6 +211,7 @@ class PassageHistory(
                 registrationCheckedAt = p.registrationCheckedAt ?: previous?.registrationCheckedAt,
                 airlineIata = p.airlineIata ?: previous?.airlineIata,
                 reportedRoute = previous?.reportedRoute ?: p.reportedRoute,
+                runwayEvidence = p.runwayEvidence ?: RunwayUse.observe(previous?.runwayEvidence, p, now)
             )
             if (index < 0) passages.add(entry) else passages[index] = entry
             dirty = true

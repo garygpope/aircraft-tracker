@@ -38,4 +38,6 @@ data class Aircraft(
     val aircraftTypeSource: String? = null,
     val registration: String? = null, val registrationSource: String? = null, val registrationCheckedAt: Long? = null,
     val reportedRoute: ReportedRoute? = null, val signals: FlightSignals = FlightSignals(),
+    val runwayEvidence: com.codingpitch.aircrafttracker.history.RunwayEvidence? = null,
+    val events: List<FlightEvent> = emptyList(), val runway: com.codingpitch.aircrafttracker.history.RunwayAssessment? = null
 )
