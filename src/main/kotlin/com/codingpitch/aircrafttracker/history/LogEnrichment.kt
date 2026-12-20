@@ -6,13 +6,14 @@ import com.codingpitch.aircrafttracker.routes.RouteLookupService
 import kotlinx.coroutines.*
 
 /** Slow, bounded metadata retries independent of the live receiver loop. */
-class LogEnrichment(private val history: PassageHistory, private val routes: RouteLookupService, private val types: AircraftTypeLookup) {
+class LogEnrichment(private val history: PassageHistory, private val routes: RouteLookupService, private val types: AircraftTypeLookup, private val reports: IncidentReports? = null) {
     suspend fun runTypes() {
         val attempted = mutableMapOf<String, Long>()
         while (currentCoroutineContext().isActive) {
             val entries = history.snapshot(all = true).entries
             attempted.keys.retainAll(entries.map { it.hex }.toSet())
-            for (hex in entries.filter { it.aircraftType.isNullOrBlank() }.map { it.hex }.distinct()) {
+            for (hex in entries.filter { it.aircraftType.isNullOrBlank() || it.registration.isNullOrBlank() }.map { it.hex }.distinct()
+                .sortedBy { if (it.uppercase() in (reports?.priorityHexes() ?: emptySet())) 0 else 1 }) {
                 val now = System.currentTimeMillis()
                 if (now - (attempted[hex] ?: 0) < 6 * 60 * 60_000L) continue
                 attempted[hex] = now

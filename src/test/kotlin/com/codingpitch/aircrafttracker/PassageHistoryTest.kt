@@ -173,7 +173,7 @@ class PassageHistoryTest {
             exchange.responseBody.use { it.write(body) }
         }
         server.start()
-        val services = ApplicationServices(MapApplicationConfig(
+        val services = ApplicationServices(MapApplicationConfig("history.news-enabled" to "false",
             "external.services.flight-data-provider.host" to "127.0.0.1",
             "external.services.flight-data-provider.port" to server.address.port.toString(),
             "history.file" to directory.resolve("legacy-passes.json").toString()

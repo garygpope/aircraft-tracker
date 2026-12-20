@@ -27,7 +27,7 @@ fun Application.serviceModule() {
     val services = ApplicationServices(environment.config)
     environment.monitor.subscribe(ApplicationStopped) { services.close() }
     routing {
-        aircraftRoutes(services.aircraft, services.history)
+        aircraftRoutes(services.aircraft, services.history, services.incidentReports)
         staticResources("/", "display", index = "index.html")
     }
 }

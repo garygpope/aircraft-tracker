@@ -11,7 +11,8 @@ import kotlinx.serialization.json.intOrNull
 class AircraftService(
     private val dataClient: HttpClient,
     private val routeLookup: RouteLookupService,
-    private val typeLookup: AircraftTypeLookup? = null
+    private val typeLookup: AircraftTypeLookup? = null,
+    private val observer: com.codingpitch.aircrafttracker.history.LocalFlightObserver = com.codingpitch.aircrafttracker.history.LocalFlightObserver(com.codingpitch.aircrafttracker.history.IncidentReports())
 ) {
     private val here = LatLng(53.417032269941224, -6.14787466897715)
 
@@ -54,7 +55,7 @@ class AircraftService(
         // Enrich traffic in the 10 km zone; prefetch the nearest eight within 30 km.
         val sorted = results.sortedBy { it.distanceKm }
         return sorted.mapIndexed { index, aircraft ->
-            if ((index >= 8 && !aircraft.isWithinRange) ||
+            if ((index >= 8 && !aircraft.isWithinRange && !(aircraft.altitudeFeet != null && aircraft.altitudeFeet <= 8000 && (aircraft.verticalRate ?: 0) < -200) && aircraft.squawk !in setOf("7500", "7600", "7700")) ||
                 index >= 32 ||
                 aircraft.distanceKm > 30.0)
                 aircraft
@@ -79,7 +80,7 @@ class AircraftService(
                     registrationCheckedAt = if (type?.registration != null) type.checkedAt else null,
                     reportedRoute = route.reported())
             }
-        }
+        }.map(observer::observe)
     }
 
     companion object {

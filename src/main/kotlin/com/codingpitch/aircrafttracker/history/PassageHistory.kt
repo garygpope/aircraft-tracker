@@ -211,6 +211,7 @@ class PassageHistory(
                 registrationCheckedAt = p.registrationCheckedAt ?: previous?.registrationCheckedAt,
                 airlineIata = p.airlineIata ?: previous?.airlineIata,
                 reportedRoute = previous?.reportedRoute ?: p.reportedRoute,
+                signals = (previous?.signals ?: FlightSignals()).merge(p.signals).merge(directSignals(p, now)),
                 runwayEvidence = p.runwayEvidence ?: RunwayUse.observe(previous?.runwayEvidence, p, now)
             )
             if (index < 0) passages.add(entry) else passages[index] = entry
@@ -285,6 +286,12 @@ class PassageHistory(
         }
         if (changed) dirty = true
         return changed
+    }
+
+    private fun directSignals(p: Aircraft, now: Long): FlightSignals {
+        val code = p.squawk?.takeIf { it in setOf("7500", "7600", "7700") }
+        val status = p.emergency?.lowercase()?.takeIf { it in setOf("general", "lifeguard", "minfuel", "nordo", "unlawful", "downed", "medical") }
+        return if (code != null || status != null) FlightSignals(now, now, listOfNotNull(code), listOfNotNull(status)) else FlightSignals()
     }
 
     /** Coalesce samples into at most one disk write every five minutes, plus a shutdown flush. */

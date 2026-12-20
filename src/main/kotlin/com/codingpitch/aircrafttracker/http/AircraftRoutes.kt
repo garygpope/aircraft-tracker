@@ -9,8 +9,17 @@ import io.ktor.http.*
 import com.codingpitch.aircrafttracker.history.Logbook
 import io.ktor.server.routing.*
 
-fun Route.aircraftRoutes(aircraft: AircraftService, history: PassageHistory) {
-    val logbook = Logbook(history)
+fun Route.aircraftRoutes(aircraft: AircraftService, history: PassageHistory, reports: com.codingpitch.aircrafttracker.history.IncidentReports = com.codingpitch.aircrafttracker.history.IncidentReports()) {
+    val logbook = Logbook(history, reports = reports)
+    get("/api/data/runways") {
+        try {
+            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+            call.respond(logbook.runways(call.request.queryParameters.entries().associate { it.key to it.value.first() }))
+        } catch (e: Exception) {
+            if (e is IllegalArgumentException || e is java.time.DateTimeException)
+                call.respond(HttpStatusCode.BadRequest, mapOf("error" to "Invalid Dublin date or time")) else throw e
+        }
+    }
     get("/api/data/logbook/options") {
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         call.respond(logbook.facets())

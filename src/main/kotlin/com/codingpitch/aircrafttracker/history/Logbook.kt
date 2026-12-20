@@ -3,9 +3,10 @@ package com.codingpitch.aircrafttracker.history
 import java.time.*
 import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
+import com.codingpitch.aircrafttracker.model.FlightEvent
 
 @Serializable data class LogFacets(val airlines: List<String>, val origins: List<String>, val destinations: List<String>)
-@Serializable data class LogEntry(val passage: Passage, val nearHome: Boolean, val militaryNearby: Boolean, val nightDate: String?)
+@Serializable data class LogEntry(val passage: Passage, val nearHome: Boolean, val militaryNearby: Boolean, val nightDate: String?, val movement: MovementAssessment = MovementAssessment(), val events: List<FlightEvent> = emptyList(), val runway: RunwayAssessment = RunwayAssessment())
 @Serializable data class Measure(val count: Int, val average: Double?, val minimum: Double?, val maximum: Double?)
 @Serializable data class Tally(val label: String, val count: Int)
 @Serializable data class BusiestHour(val startsAt: Long, val movements: Int)
@@ -20,10 +21,10 @@ import kotlinx.serialization.Serializable
     val lastSampleAt: Long?, val enabled: Boolean, val capacityLimited: Boolean)
 @Serializable data class LogResponse(val entries: List<LogEntry>, val total: Int, val page: Int, val pageSize: Int,
     val stats: LogStats, val health: List<LogHealth>, val retentionDays: Int = 30,
-    val timeZone: String = "Europe/Dublin", val oldestAt: Long? = null, val newestAt: Long? = null, val allAircraftSince: Long? = null)
+    val timeZone: String = "Europe/Dublin", val oldestAt: Long? = null, val newestAt: Long? = null, val allAircraftSince: Long? = null, val runways: RunwayTimeline? = null, val reportStatus: String = "waiting")
 
 /** Filtering, statistics and CSV all use the same deduplicated, complete window. */
-class Logbook(private val history: PassageHistory, private val clock: () -> Long = System::currentTimeMillis) {
+class Logbook(private val history: PassageHistory, private val clock: () -> Long = System::currentTimeMillis, private val reports: IncidentReports = IncidentReports()) {
     companion object {
         val zone: ZoneId = ZoneId.of("Europe/Dublin")
         fun nightDate(time: Long): String? {
@@ -58,7 +59,7 @@ class Logbook(private val history: PassageHistory, private val clock: () -> Long
     private fun select(params: Map<String, String>): Selection {
         val snapshot = history.snapshot(all = true)
         val all = snapshot.entries.map { LogEntry(it, it.closestDistanceKm <= 2.0,
-            it.militaryStatus in setOf("military", "possible"), nightDate(it.closestAt)) }
+            it.militaryStatus in setOf("military", "possible"), nightDate(it.closestAt), MovementClassifier.assess(it), reports.events(it), RunwayUse.assess(it)) }
         fun param(key: String) = params[key]?.trim()?.takeIf { it.isNotEmpty() }
         fun choice(key: String, values: Set<String>, default: String): String = (param(key) ?: default).also {
             require(it in values) { "Invalid $key" }
@@ -85,7 +86,7 @@ class Logbook(private val history: PassageHistory, private val clock: () -> Long
         val from = relative?.first ?: instant("from"); val to = relative?.second ?: instant("to", true)
         require(from == null || to == null || from < to) { "From must be before To" }
         val scope = choice("scope", setOf("all", "home", "military"), "all")
-        val status = choice("route", setOf("all", "found", "unknown", "arrival", "departure"), "all")
+        val status = choice("route", setOf("all", "found", "unknown", "arrival", "departure", "local", "passing"), "all")
         val kind = choice("military", setOf("all", "military", "possible", "unknown"), "all")
         val nightOnly = choice("nightOnly", setOf("true", "false"), "false") == "true"
         val fields = mapOf("flight" to { p: Passage -> listOf(p.flight, p.reportedFlightNumber) },
@@ -116,9 +117,11 @@ class Logbook(private val history: PassageHistory, private val clock: () -> Long
             (!nightOnly || row.nightDate != null) &&
             (scope == "all" || (scope == "home" && row.nearHome) || (scope == "military" && row.militaryNearby)) &&
             (kind == "all" || p.militaryStatus == kind) &&
-            when (status) { "found" -> p.routeStatus == "found"; "unknown" -> p.routeStatus != "found"
-                "arrival" -> p.routeStatus == "found" && dublin(p.destination)
-                "departure" -> p.routeStatus == "found" && dublin(p.origin); else -> true } &&
+            when (status) { "found" -> p.routeStatus == "found"; "unknown" -> row.movement.kind == "unknown"
+                "arrival" -> row.movement.kind in setOf("arrival", "likely-arrival")
+                "departure" -> row.movement.kind in setOf("departure", "likely-departure")
+                "local" -> row.movement.kind != "passing" || row.events.isNotEmpty()
+                "passing" -> row.movement.kind == "passing"; else -> true } &&
             textFilters.all { (key, text, field) ->
                 if (key in setOf("airline", "origin", "destination") && text == "__unknown__") field(p).all { it.isNullOrBlank() }
                 else field(p).any { if (exact && key != "flight") it?.equals(text, ignoreCase = true) == true else it?.contains(text, ignoreCase = true) == true }
@@ -177,11 +180,25 @@ class Logbook(private val history: PassageHistory, private val clock: () -> Long
         val size = integer("pageSize", 50, 200)
         val page = integer("page", 1, 100_000).coerceAtMost(maxOf(1, (selection.rows.size + size - 1) / size))
         return LogResponse(selection.rows.drop((page - 1) * size).take(size), selection.rows.size, page, size,
-            stats(selection.rows), selection.health, oldestAt = selection.oldest, newestAt = selection.newest, allAircraftSince = selection.since)
+            stats(selection.rows), selection.health, oldestAt = selection.oldest, newestAt = selection.newest, allAircraftSince = selection.since, runways = runways(params), reportStatus = reports.status)
+    }
+
+    fun runways(params: Map<String, String>): RunwayTimeline {
+        val dateParams = params.filterKeys { it in setOf("period", "from", "to", "night", "nightOnly") }.toMutableMap()
+        val explicitAt = params["at"]?.let {
+            val local = LocalDateTime.parse(it)
+            val zoned = local.atZone(zone)
+            require(zoned.toLocalDateTime() == local) { "Time falls in a Dublin clock-change gap" }
+            zoned.toInstant().toEpochMilli().coerceAtMost(clock())
+        }
+        val endAt = explicitAt ?: params["to"]?.takeIf { it.isNotBlank() }?.let { LocalDateTime.parse(it).atZone(zone).toInstant().toEpochMilli().coerceAtMost(clock()) }
+            ?: params["night"]?.let { nightBounds(it).second.coerceAtMost(clock()) } ?: clock()
+        if (explicitAt != null) { dateParams.remove("period"); if (!dateParams.containsKey("from")) dateParams["from"] = Instant.ofEpochMilli(explicitAt).atZone(zone).toLocalDate().atStartOfDay().toString(); dateParams["to"] = Instant.ofEpochMilli(explicitAt).atZone(zone).toLocalDateTime().toString() }
+        return RunwayUse.timeline(select(dateParams).rows.map { it.passage }, endAt)
     }
 
     fun csv(params: Map<String, String>): String {
-        val header = listOf("Closest approach (Dublin, UTC offset)", "Night starting", "Callsign", "Hex", "Aircraft type", "Aircraft type code", "Aircraft type source", "Airline", "Origin", "Destination", "Route status", "Route source", "Flight number", "Near home (2 km)", "Military nearby (10 km)", "Military status", "Military basis", "Closest km", "Altitude ft", "GS kt", "GS km/h", "IAS kt", "IAS km/h", "Vertical rate ft/min", "Track degrees", "Squawk", "Emergency", "Category", "First seen (Dublin)", "Last seen (Dublin)")
+        val header = listOf("Closest approach (Dublin, UTC offset)", "Night starting", "Callsign", "Hex", "Aircraft type", "Aircraft type code", "Aircraft type source", "Airline", "Origin", "Destination", "Route status", "Route source", "Flight number", "Near home (2 km)", "Military nearby (10 km)", "Military status", "Military basis", "Closest km", "Altitude ft", "GS kt", "GS km/h", "IAS kt", "IAS km/h", "Vertical rate ft/min", "Track degrees", "Squawk", "Emergency", "Category", "First seen (Dublin)", "Last seen (Dublin)", "Movement assessment", "Assessment basis", "Registration", "Registration source", "Registration checked at", "Reported original origin", "Reported original destination", "Reported route source", "Event labels", "Event details", "Event sources", "Runway assessment", "Runway confidence", "Runway evidence")
         return buildString {
             append('\uFEFF'); append(header.joinToString(",", transform = ::csvCell)); append("\r\n")
             for (row in select(params).rows) {
@@ -190,7 +207,10 @@ class Logbook(private val history: PassageHistory, private val clock: () -> Long
                     p.origin, p.destination, p.routeStatus, p.routeSource, p.reportedFlightNumber, row.nearHome, row.militaryNearby,
                     p.militaryStatus, p.militaryBasis, p.closestDistanceKm, p.altitudeFeet, p.groundSpeedKnots, p.groundSpeedKnots?.times(1.852),
                     p.indicatedAirspeedKnots, p.indicatedAirspeedKnots?.times(1.852), p.verticalRate, p.track, p.squawk, p.emergency, p.category,
-                    csvDate.format(Instant.ofEpochMilli(p.firstSeenAt)), csvDate.format(Instant.ofEpochMilli(p.lastSeenAt)))
+                    csvDate.format(Instant.ofEpochMilli(p.firstSeenAt)), csvDate.format(Instant.ofEpochMilli(p.lastSeenAt)), row.movement.label, row.movement.basis, p.registration, p.registrationSource,
+                    p.registrationCheckedAt?.let { csvDate.format(Instant.ofEpochMilli(it)) }, p.reportedRoute?.origin, p.reportedRoute?.destination, p.reportedRoute?.source,
+                    row.events.joinToString("; ") { it.label }, row.events.joinToString("; ") { it.detail }, row.events.mapNotNull { it.sourceUrl }.joinToString("; "),
+                    row.runway.label, row.runway.confidence, row.runway.basis)
                 append(values.joinToString(",", transform = ::csvCell)); append("\r\n")
             }
         }

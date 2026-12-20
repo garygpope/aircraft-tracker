@@ -95,7 +95,7 @@ class LogbookTest {
             com.codingpitch.aircrafttracker.routes.RouteAirline("Regional airline"), "EI3281", "Fixture")
         assertTrue(history.enrich(original, route, false))
         val airlineOnly = history.snapshot(all = true).entries.single()
-        assertEquals(original.copy(airlineName = "Regional airline"), airlineOnly, "Unusable routes cannot change saved observations")
+        assertEquals(original.copy(airlineName = "Regional airline", reportedRoute = route.reported()), airlineOnly, "Unusable routes cannot change saved observations")
         assertTrue(history.enrich(original, route, true))
         val enriched = history.snapshot(all = true).entries.single()
         assertEquals("found", enriched.routeStatus)
