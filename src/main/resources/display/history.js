@@ -71,6 +71,34 @@ export function initializeHistory(params) {
       insights.append(box);
     }
   }
+  let runwayRequest = 0;
+  function renderRunways(data) {
+    const current = el("runway-current"), list = el("runway-periods"); current.replaceChildren(); list.replaceChildren();
+    if (!data) { el("runway-asof").textContent = "Runway estimates unavailable."; return; }
+    el("runway-asof").textContent = `Assessment as of ${dateTime(data.asOf)} · Dublin time · inferred from received traffic`;
+    for (const [title, value] of [["Arrivals", data.arrivals], ["Departures", data.departures]]) {
+      const box = node("div"); box.append(node("strong", title), node("p", value?.label || "Uncertain · insufficient recent evidence"));
+      if (value) box.append(node("small", `${value.movements} supporting movements · last observed ${dateTime(value.lastEvidenceAt)}`)); current.append(box);
+    }
+    for (const period of [...(data.directionPeriods || [])].reverse()) {
+      const item = node("li", null, "direction-period"); item.append(node("strong", period.label), node("p", `${dateTime(period.firstEvidenceAt)} – ${dateTime(period.lastEvidenceAt)} · ${period.movements} supporting movements`));
+      if (period.changeEarliestAt && period.changeLatestAt) item.append(node("small", `${period.gapBefore ? "Unknown gap / evidence resumed" : "Direction change inferred"} between ${dateTime(period.changeEarliestAt)} and ${dateTime(period.changeLatestAt)}. This is a detection interval, not an exact airport switch time.`)); list.append(item);
+    }
+    for (const period of [...(data.periods || [])].reverse()) {
+      const item = node("li"); item.append(node("strong", period.label), node("p", `${dateTime(period.firstEvidenceAt)} – ${dateTime(period.lastEvidenceAt)} · ${period.movements} movements · ${period.confidence === "position-supported" ? "position-supported" : "direction only"}`));
+      if (period.changeEarliestAt && period.changeLatestAt) item.append(node("small", `${period.gapBefore ? "Unknown gap / evidence resumed" : "Evidence changed"} between ${dateTime(period.changeEarliestAt)} and ${dateTime(period.changeLatestAt)}; no exact switch time is claimed.`)); list.append(item);
+    }
+    if (!data.periods?.length) list.append(node("li", "No repeated runway-use pattern could be inferred in this window."));
+  }
+  async function refreshRunwayAt() {
+    const own = ++runwayRequest;
+    const query = new URLSearchParams(); for (const key of ["period", "from", "to", "night", "nightOnly"]) if (applied.has(key)) query.set(key, applied.get(key));
+    if (el("runway-at").value) query.set("at", el("runway-at").value);
+    try { const response = await fetch(`./api/data/runways?${query}`, {cache:"no-store"}); if (!response.ok) throw Error(); const data = await response.json(); if (own === runwayRequest) renderRunways(data); }
+    catch { if (own === runwayRequest) el("runway-asof").textContent = "Could not assess that time. Check the Dublin date and time."; }
+  }
+  el("runway-at").addEventListener("change", refreshRunwayAt);
+  el("runway-now").addEventListener("click", () => { el("runway-at").value = ""; refreshRunwayAt(); });
   let expandedMovement = null, openRow = null;
   function closeMovement() {
     if (!openRow) return;
@@ -104,11 +132,15 @@ export function initializeHistory(params) {
       const panelId = `movement-details-${key.replace(/[^a-zA-Z0-9-]/g, "_")}`;
       button.setAttribute("aria-expanded", "false"); button.setAttribute("aria-controls", panelId);
       button.setAttribute("aria-label", `Show details for ${name}`);
-      identity.append(button, node("small", p.hex));
+      identity.append(button, node("small", p.registration || p.hex));
+      const events = row.events || [];
+      for (const event of events.filter(e => e.kind !== "possible-diversion" || !events.some(other => other.kind === "reported-diversion")))
+        identity.append(node("span", event.label, "flight-event " + (event.kind === "emergency" ? "event-emergency" : "event-notice")));
       const type = node("td", p.aircraftType || "Unknown");
       if (p.aircraftTypeCode) type.append(node("small", p.aircraftTypeCode));
       const route = node("td", p.routeStatus === "found" ? `${p.origin || "Unknown"} → ${p.destination || "Unknown"}` : "Unknown");
       if (p.routeSource) route.append(node("small", p.routeSource));
+      if (p.routeStatus !== "found" && row.movement && row.movement.kind !== "unknown") route.append(node("small", row.movement.label));
       const speed = node("td", number(p.indicatedAirspeedKnots));
       speed.append(node("small", Number.isFinite(p.indicatedAirspeedKnots) ? `${number(p.indicatedAirspeedKnots * 1.852)} km/h` : "Not reported"));
       tr.append(time, identity, node("td", p.reportedFlightNumber || "—"), node("td", p.airlineName || "Unknown"), type, route,
@@ -121,9 +153,13 @@ export function initializeHistory(params) {
       const sections = [
         ["Observed movement", [["Closest approach", dateTime(p.closestAt)], ["First seen", dateTime(p.firstSeenAt)], ["Last seen", dateTime(p.lastSeenAt)],
           ["Observed duration", `${Math.round((p.lastSeenAt - p.firstSeenAt) / 1000)} s`], ["Area", row.nearHome ? "Near home · within 2 km" : "Neighbourhood · within 10 km"],
-          ["Night movement", row.nightDate ? `Night starting ${row.nightDate}` : "No"]]],
-        ["Aircraft & route", [["Aircraft type", p.aircraftType || "Unknown"], ["Type code", p.aircraftTypeCode || "Unknown"], ["Aircraft type source", p.aircraftTypeSource || "Unknown"],
-          ["Origin", p.origin || "Unknown"], ["Destination", p.destination || "Unknown"], ["Route status", p.routeStatus], ["Route source", p.routeSource || "Unknown"]]],
+          ["Night movement", row.nightDate ? `Night starting ${row.nightDate}` : "No"],
+          ["Movement assessment", row.movement?.label || "Unknown"], ["Assessment basis", row.movement?.basis || "Not enough evidence to determine the movement."]]],
+        ["Aircraft & route", [["Registration", p.registration || "Unknown"], ["Aircraft hex", p.hex], ["Registration source", p.registrationSource || "Unknown"],
+          ["Registration lookup", p.registrationCheckedAt ? dateTime(p.registrationCheckedAt) : "Unknown"],
+          ["Aircraft type", p.aircraftType || "Unknown"], ["Type code", p.aircraftTypeCode || "Unknown"], ["Aircraft type source", p.aircraftTypeSource || "Unknown"],
+          ["Origin", p.origin || "Unknown"], ["Destination", p.destination || "Unknown"], ["Route status", p.routeStatus], ["Route source", p.routeSource || "Unknown"], ["Reported database route", p.reportedRoute ? `${p.reportedRoute.origin} → ${p.reportedRoute.destination}` : "Unknown"],
+          ["Reported route source", p.reportedRoute?.source || "Unknown"], ["Runway estimate", row.runway?.label || "Runway uncertain"], ["Runway evidence", row.runway?.basis || "Insufficient evidence"]]],
         ["Other readings", [["Vertical rate", p.verticalRate == null ? "Not reported" : `${number(p.verticalRate)} ft/min`], ["Track", p.track == null ? "Not reported" : `${number(p.track)}°`],
           ["Squawk", p.squawk || "Not reported"], ["Emergency", p.emergency || "Not reported"], ["Category", p.category || "Not reported"],
           ["Military metadata", p.militaryStatus === "unknown" ? "Unclassified" : p.militaryStatus], ["Identification basis", p.militaryBasis || "Not recorded"]]]
@@ -132,6 +168,16 @@ export function initializeHistory(params) {
         const section = node("section"), dl = node("dl"); section.append(node("h3", title));
         for (const [label, value] of facts) { const pair = node("div"); pair.append(node("dt", label), node("dd", value)); dl.append(pair); }
         section.append(dl); groups.append(section);
+      }
+      if (events.length) {
+        const section = node("section", null, "incident-details"); section.append(node("h3", "Notable movement"));
+        for (const event of events) {
+          const item = node("div", null, "incident-detail"); item.append(node("strong", event.label), node("p", event.detail), node("small", `Observed ${dateTime(event.firstAt)}${event.lastAt !== event.firstAt ? ` – ${dateTime(event.lastAt)}` : ""}`));
+          if (event.sourceUrl && /^https:\/\//.test(event.sourceUrl)) { const link = node("a", event.sourceTitle || "Published report"); link.href = event.sourceUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; item.append(link); }
+          if (event.reportedAt) item.append(node("small", `Report published ${dateTime(event.reportedAt)}`));
+          section.append(item);
+        }
+        groups.append(section);
       }
       panel.append(groups); cell.append(panel); details.append(cell);
       const view = {key, tr, details, button, name};
@@ -178,12 +224,15 @@ export function initializeHistory(params) {
       if (!Array.isArray(data.entries) || !data.stats || !Array.isArray(data.health)) throw Error("Invalid flight log");
       if (current !== request) return;
       renderRows(data); renderStats(data);
+      if (el("runway-at").value) refreshRunwayAt(); else renderRunways(data.runways);
       el("logbook").classList.remove("results-updated");
       void el("logbook").offsetWidth;
       el("logbook").classList.add("results-updated");
-      const notes = [`Showing ${number(data.total)} movements · Dublin time · statistics reflect these filters.`];
+      const notes = [`${number(data.total)} matching movements · Dublin time`];
+      if (applied.get("route") === "local") notes.push("Uncertain movements are kept; only likely overflights are hidden. Notable events remain visible.");
       el("log-coverage").textContent = (data.allAircraftSince ? `All-aircraft 10 km logging since ${dateTime(data.allAircraftSince)}. ` : "") +
         (data.oldestAt ? `Available observations: ${dateTime(data.oldestAt)} to ${dateTime(data.newestAt)}.` : "No observations recorded yet.");
+      el("log-coverage").textContent += ` Report enrichment: ${data.reportStatus || "unavailable"}.`;
       for (const h of data.health) {
         if (!h.enabled) notes.push("Recording is disabled.");
         if (h.storageStatus !== "saved") notes.push("Log storage needs attention; new observations may be in memory only.");
@@ -212,7 +261,7 @@ export function initializeHistory(params) {
     dirty = true; clearTimeout(editTimer);
     editTimer = setTimeout(() => applyFilters(), 350);
   });
-  form.addEventListener("change", () => { periodFields(); applyFilters(); });
+  form.addEventListener("change", (event) => { if (["period", "from", "to", "night"].includes(event.target.name)) el("runway-at").value = ""; periodFields(); applyFilters(); });
   el("log-prev").addEventListener("click", () => { page = Math.max(1, responsePage - 1); refresh(); });
   el("log-next").addEventListener("click", () => { page = Math.min(pages, responsePage + 1); refresh(); });
   el("log-export").addEventListener("click", (event) => { if (el("log-export").getAttribute("aria-disabled") === "true") event.preventDefault(); });

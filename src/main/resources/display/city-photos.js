@@ -12,6 +12,20 @@ const plain = (html) =>
   new DOMParser()
     .parseFromString(html || "", "text/html")
     .body.textContent.trim();
+// Accept photographic city scenes only. Missing evidence falls back to our labelled illustration.
+const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const nonPhoto = /\b(flag(?:s)?|coat[ _-]of[ _-]arms|coats of arms|logo(?:s)?|emblem(?:s)?|insignia|locator|maps?|diagram(?:s)?|charts?|drawings?|illustration(?:s)?|paintings?|posters?|stamps?|banknotes?|screenshots?|collages?|montages?|renders?|renderings?|ai[ _-]generated|computer[ _-]generated)\b/i;
+function cityPhotograph(page, city) {
+  const info = page.imageinfo?.[0], m = info?.extmetadata;
+  if (!info || !m || info.mediatype !== "BITMAP" || info.mime !== "image/jpeg" ||
+      !/\.jpe?g$/i.test(page.title || "") || !Number.isFinite(info.width) || !Number.isFinite(info.height) || info.width < 640 || info.height < 360 || info.width < info.height) return false;
+  const text = [page.title, plain(m.ObjectName?.value), plain(m.ImageDescription?.value), plain(m.Categories?.value)].join(" ").replace(/_/g, " ");
+  if (nonPhoto.test(text) || !normalize(text).includes(normalize(city))) return false;
+  if (!/\b(city|town|skyline|cityscape|panoram[a-z]*|aerial|urban|street|buildings?|architecture|bridges?|cathedral|castle|harbou?r|waterfront|downtown|city[ -]cent(?:er|re))\b/i.test(text)) return false;
+  const camera = Array.isArray(info.metadata) && info.metadata.some(item => /^(Make|Model)$/i.test(item.name) && typeof item.value === "string" && item.value.trim());
+  return Boolean(camera || /\bphotograph(?:s|y|ic)?\b/i.test(text));
+}
+const cityArticle = city => ({Luxembourg: "Luxembourg City", Kuwait: "Kuwait City", Panama: "Panama City", Guatemala: "Guatemala City", Mexico: "Mexico City"})[city] || city;
 async function cityPhoto(city) {
   if (pictures.has(city) && pictures.get(city).expires > Date.now())
     return pictures.get(city).promise;
@@ -23,7 +37,7 @@ async function cityPhoto(city) {
           action: "query",
           format: "json",
           prop: "imageinfo",
-          iiprop: "url|extmetadata",
+          iiprop: "url|extmetadata|metadata|mime|mediatype|size",
           iiurlwidth: "960",
           ...extra,
         });
@@ -33,10 +47,10 @@ async function cityPhoto(city) {
         );
         if (!response.ok) return null;
         const data = await response.json();
-        for (const page of Object.values(data.query?.pages || {})) {
+        for (const page of Object.values(data.query?.pages || {}).sort((a, b) => (a.index ?? Infinity) - (b.index ?? Infinity))) {
           const info = page.imageinfo?.[0],
             m = info?.extmetadata;
-          if (!info || !m) continue;
+          if (!cityPhotograph(page, city)) continue;
           const license = plain(m.LicenseShortName?.value),
             artist = plain(m.Artist?.value);
           if (!artist || !license || !/^(CC|Public domain|PDM)/i.test(license))
@@ -55,7 +69,7 @@ async function cityPhoto(city) {
       try {
         const response = await fetch(
           "https://en.wikipedia.org/api/rest_v1/page/summary/" +
-            encodeURIComponent(city),
+            encodeURIComponent(cityArticle(city)),
           { signal: AbortSignal.timeout(5000) }
         );
         if (response.ok) {
@@ -70,7 +84,9 @@ async function cityPhoto(city) {
                     ? pieces[pieces.length - 2]
                     : pieces[pieces.length - 1]
                 );
-              const match = await commons({ titles: "File:" + file });
+              // Do not request metadata for an obvious flag, vector, map or emblem.
+              const match = /\.jpe?g$/i.test(file) && !nonPhoto.test(file.replace(/_/g, " "))
+                ? await commons({ titles: "File:" + file }) : null;
               if (match) return match;
             }
           }
@@ -79,7 +95,7 @@ async function cityPhoto(city) {
       return await commons({
         generator: "search",
         gsrsearch:
-          '"' + city.replace(/["|]/g, "") + '" skyline filetype:bitmap',
+          '"' + city.replace(/["|]/g, "") + '" skyline filetype:bitmap -flag -logo -map -drawing -illustration',
         gsrnamespace: "6",
         gsrlimit: "5",
       });

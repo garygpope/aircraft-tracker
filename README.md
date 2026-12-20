@@ -101,7 +101,10 @@ logos are local assets; their source is in `display/logos/SOURCES.txt`.
 - Route queries send callsigns to adsbdb and, when needed, ADSB.lol standing data and HexDB; neither receives receiver or aircraft coordinates. The aircraft API and live route note identify the source. Neither database guarantees a current flight plan; ambiguous multi-leg fallback routes are rejected.
 - City-photo lookups send city names to Wikipedia/Wikimedia Commons. Photographer
   and licence credits accompany photos. A labelled city illustration is used
-  when a suitable photo cannot be loaded.
+  when a suitable photo cannot be loaded. Candidates must be landscape JPEG city
+  scenes with photographic category or camera evidence; flags, maps, logos and
+  artwork are rejected even when saved as bitmaps. Missing evidence uses the labelled
+  illustration. Ambiguous city names such as Luxembourg use the city-specific article.
 - The satellite radar requests the home-centred map bounds from
   [EOX](https://maps.eox.at/). EOxCloudless imagery contains modified Copernicus
   Sentinel data (2025) and is used under CC BY-NC-SA 4.0 for this personal display.
@@ -125,6 +128,9 @@ The UI has no build step. `app.js` orchestrates rendering; `radar.js`, `layout.j
 ./gradlew clean test build
 node src/test/js/traffic.test.js
 node src/test/js/layout.test.js
+node src/test/js/speeds.test.js
+node src/test/js/city-photos.test.js
+node src/test/js/emergency-banner.test.js
 ```
 
 The tests use local fixture servers and do not need a Pi or external API.
@@ -188,3 +194,9 @@ otherwise remain alive after a background task fails. On 2 December 2026 the rec
 stopped after direct-memory exhaustion during a whole-log file write; its HTTP server
 remained available. This repair bounds buffer use and removes whole-log serialization
 copies. Receiver data during an unrecorded gap cannot be reconstructed by this app.
+
+Live emergency signals have an opaque red banner showing observed special squawks,
+their meaning, exact receiver status and aircraft identity. A latched signal that
+is no longer reported is labelled earlier with current readings. Inferred
+diversions and minimum-fuel/lifeguard-only advisories stay amber. Nearby emergency
+notices name the other aircraft; the closest aircraft remains the main focus.

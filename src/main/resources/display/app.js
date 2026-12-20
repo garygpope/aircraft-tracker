@@ -1,8 +1,8 @@
-import { airlineHeader } from "./airlines.js?v=current-card-clean-20261114";
-import { clearPhoto, setPhoto } from "./city-photos.js?v=current-card-clean-20261114";
-import { initializeHistory } from "./history.js?v=current-card-clean-20261114";
-import { initializeLayout } from "./layout.js?v=current-card-clean-20261114";
-import { initializeRadar, radar } from "./radar.js?v=current-card-clean-20261114";
+import { airlineHeader } from "./airlines.js?v=emergency-banner-20261218";
+import { clearPhoto, setPhoto } from "./city-photos.js?v=emergency-banner-20261218";
+import { initializeHistory } from "./history.js?v=emergency-banner-20261218";
+import { initializeLayout } from "./layout.js?v=emergency-banner-20261218";
+import { initializeRadar, radar } from "./radar.js?v=emergency-banner-20261218";
 
 ("use strict");
 const el = (id) => document.getElementById(id),
@@ -26,6 +26,7 @@ const examples = [
     reportedFlightNumber: "EI123",
     aircraftType: "Airbus A320",
     aircraftTypeCode: "A320",
+    registration: "EI-DEMO",
     hex: "demo01",
     distanceKm: 1.2,
     isWithinRange: true,
@@ -109,24 +110,25 @@ function route(p) {
     clearPhoto();
     const uncertain = p.routeStatus === "uncertain";
     el("direction").textContent = uncertain
-      ? "Route needs verification"
-      : "Every flight has a story";
+      ? "Route unavailable"
+      : "Aircraft nearby";
     if (uncertain) el("direction").classList.add("warning");
     el("city").textContent = p.flight || p.hex;
     el("airport").textContent =
       {
         pending: "Finding its origin and destination…",
-        "not-found": "No route in the callsign database",
+        "not-found": "Origin and destination not available",
         uncertain:
-          "The route is unverified; movement may suggest Dublin traffic",
-        unavailable: "Route service temporarily unavailable",
-        "no-callsign": "No callsign for a route lookup",
+          "Origin and destination not confirmed",
+        unavailable: "Route temporarily unavailable",
+        "no-callsign": "Origin and destination not available",
       }[p.routeStatus] || "Route information unavailable";
   }
 }
 function show(planes) {
   document.title = demo ? pageTitle : `${pageTitle} - Live`;
   const receivedCount = planes.length;
+  const watch = planes;
   planes = planes.filter(SkyTraffic.inRange).sort(SkyTraffic.order);
   lastSuccess = new Date();
   document.body.classList.remove("offline");
@@ -141,17 +143,73 @@ function show(planes) {
       minute: "2-digit",
       second: "2-digit",
     });
-  render(planes);
+  render(planes, watch);
   if (!demo) el("mode").textContent = `10 KM ZONE / ${receivedCount} RECEIVED`;
 }
 function showAircraftType(p) {
-  const type = p?.aircraftType?.trim() || p?.aircraftTypeCode?.trim() || "";
+  const type = [p?.aircraftType?.trim() || p?.aircraftTypeCode?.trim(), p?.registration].filter(Boolean).join(" · ");
   el("live-aircraft-type").textContent = type;
   el("live-aircraft-type").hidden = !type;
 }
-function render(planes) {
+const emergencyCodes = {"7700":"General emergency", "7600":"Radio-communication failure", "7500":"Unlawful interference"};
+const emergencyStatuses = {general:"General emergency status", lifeguard:"Lifeguard / medical status", minfuel:"Minimum fuel status", nordo:"Radio-communication failure status", unlawful:"Unlawful interference status", downed:"Downed aircraft status", medical:"Medical status reported"};
+function emergencyAlert(p) {
+  if (!p) return null;
+  const status = String(p.emergency || "").toLowerCase();
+  const codes = [...new Set([...(p.signals?.codes || []), p.squawk].filter(code => Object.hasOwn(emergencyCodes, code)))];
+  const statuses = [...new Set([...(p.signals?.statuses || []), status].filter(value => Object.hasOwn(emergencyStatuses, value)))];
+  const event = p.events?.find(e => e.kind === "emergency");
+  if (!codes.length && !statuses.length && !event) return null;
+  const urgent = Boolean(codes.length || statuses.some(value => !["lifeguard", "minfuel"].includes(value)) || (event && !statuses.length));
+  const active = Object.hasOwn(emergencyCodes, p.squawk) || (Object.hasOwn(emergencyStatuses, status) && (!urgent || !["lifeguard", "minfuel"].includes(status)));
+  const heading = urgent ? "Emergency signal" : "Receiver advisory";
+  const title = `${active ? heading : "Earlier " + heading.toLowerCase()} · ${codes.length ? "Squawk " + codes.join(" / ") : p.squawk ? "Current squawk " + p.squawk : "Squawk not reported"}`;
+  const triggers = [...codes.map(code => `squawk ${code} (${emergencyCodes[code]})`), ...statuses.map(value => `status “${value}” (${emergencyStatuses[value]})`)];
+  const trigger = triggers.length ? "Triggered by " + triggers.join("; ") + "." : event.detail;
+  const lastAt = active ? (p.signals?.emergencyFirstAt || event?.firstAt) : (p.signals?.emergencyLastAt || event?.lastAt);
+  const time = lastAt ? new Date(lastAt).toLocaleTimeString("en-IE", {timeZone:"Europe/Dublin",hour:"2-digit",minute:"2-digit",second:"2-digit"}) + " Dublin time" : "time not recorded";
+  const state = active ? `Currently reported by receiver · first observed ${time}.` : `Last observed ${time}. Current squawk: ${p.squawk || "not reported"}; ${status === "none" ? "receiver reports no current emergency status" : "current emergency status not reported"}.`;
+  return {title, trigger, state, active, urgent};
+}
+function showEmergency(p) {
+  const alert = emergencyAlert(p);
+  el("emergency-banner").hidden = !alert;
+  el("emergency-banner").classList.toggle("emergency-advisory", Boolean(alert && !alert.urgent));
+  const fields = {"emergency-title":alert?.title || "", "emergency-aircraft":alert ? [p.flight || p.hex, p.registration].filter(Boolean).join(" · ") : "", "emergency-trigger":alert?.trigger || "", "emergency-state":alert?.state || ""};
+  for (const [id, text] of Object.entries(fields)) if (el(id).textContent !== text) el(id).textContent = text;
+}
+function showFlightEvents(p, watch = []) {
+  const container = el("flight-events"); container.replaceChildren();
+  showEmergency(p);
+  const events = (p?.events || []).filter(e => e.kind !== "emergency");
+  for (const event of events.filter(e => e.kind !== "possible-diversion" || !events.some(other => other.kind === "reported-diversion"))) {
+    const badge = document.createElement("span"); badge.className = "flight-event " + (event.kind === "emergency" ? "event-emergency" : "event-notice");
+    badge.textContent = event.label; container.append(badge);
+  }
+  container.hidden = !events.length;
+  const others = watch.filter(a => a.hex !== p?.hex && a.distanceKm <= 30);
+  const other = others.filter(a => emergencyAlert(a)).sort(SkyTraffic.order)[0] || others.filter(a => a.events?.length).sort(SkyTraffic.order)[0];
+  const otherAlert = emergencyAlert(other);
+  el("nearby-event").classList.toggle("nearby-emergency", Boolean(otherAlert?.urgent));
+  el("nearby-event").hidden = !other;
+  el("nearby-event").textContent = other ? `${other.flight || other.registration || other.hex} · ${other.distanceKm.toFixed(1)} km away: ${otherAlert ? `${otherAlert.title}. ${otherAlert.trigger} ${otherAlert.state}` : other.events[0].label}` : "";
+}
+async function refreshRunwayUse() {
+  if (demo) { el("runway-live").textContent = "Departures: Unknown · Arrivals: Unknown"; return; }
+  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch("./api/data/runways?period=today", {cache:"no-store", signal:controller.signal});
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    const label = item => item?.runway || "Unknown";
+    el("runway-live").textContent = `Departures: ${label(data.departures)} · Arrivals: ${label(data.arrivals)}`;
+  } catch { el("runway-live").textContent = "Departures: Unknown · Arrivals: Unknown"; } finally { clearTimeout(timeout); }
+}
+if (typeof fetch === "function") { refreshRunwayUse(); setInterval(refreshRunwayUse, 60000); }
+function render(planes, watch = planes) {
   const p = SkyTraffic.select(planes);
   showAircraftType(p);
+  showFlightEvents(p, watch);
   el("focus-label").textContent = p ? "Current aircraft · closest to home" : "Current aircraft · none nearby";
   el("card").classList.toggle("empty", !p);
   if (p) {
@@ -165,8 +223,8 @@ function render(planes) {
     airlineHeader(p);
     const category = SkyTraffic.classify(p);
     el("card").dataset.kind = category.kind;
-    el("badge").textContent = category.label;
-    el("badge").title = category.basis;
+    el("badge").textContent = ({arrival:"Arriving", departure:"Departing", likely:"Likely Dublin traffic", other:"Nearby"})[category.kind] || "Nearby";
+    el("badge").title = p.runway?.confidence === "position-supported" ? p.runway.basis : category.basis;
     el("distance").textContent = p.distanceKm.toFixed(1);
     el("altitude").textContent =
       p.altitudeFeet == null ? "—" : p.altitudeFeet.toLocaleString();
@@ -207,6 +265,8 @@ function render(planes) {
 function offline() {
   document.title = pageTitle;
   showAircraftType(null);
+  showFlightEvents(null);
+  el("runway-live").textContent = "Departures: Unknown · Arrivals: Unknown";
   el("focus-label").textContent = "Live view paused · receiver unavailable";
   airlineHeader(null);
   document.body.classList.add("offline");

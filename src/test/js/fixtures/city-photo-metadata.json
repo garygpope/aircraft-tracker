@@ -1,0 +1,319 @@
+[
+  {
+    "title": "File:Flag of Luxembourg.svg",
+    "imageinfo": [
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Flag_of_Luxembourg.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Flag_of_Luxembourg.svg",
+        "mime": "image/svg+xml",
+        "mediatype": "DRAWING",
+        "width": 512,
+        "height": 307,
+        "extmetadata": {
+          "DateTime": {
+            "value": "2023-07-26 02:56:34",
+            "source": "mediawiki-metadata",
+            "hidden": ""
+          },
+          "ObjectName": {
+            "value": "Flag of Luxembourg",
+            "source": "mediawiki-metadata"
+          },
+          "CommonsMetadataExtension": {
+            "value": 1.2,
+            "source": "extension",
+            "hidden": ""
+          },
+          "Categories": {
+            "value": "PD shape|With insignia|Files with derivative versions|SVG national flag of Luxembourg|SVG flags with an aspect ratio of 5:3",
+            "source": "commons-categories",
+            "hidden": ""
+          },
+          "Assessments": {
+            "value": "",
+            "source": "commons-categories",
+            "hidden": ""
+          },
+          "ImageDescription": {
+            "value": "<a href=\"https://en.wikipedia.org/wiki/Flag_of_Luxembourg\" class=\"extiw\" title=\"en:Flag of Luxembourg\">Flag of Luxembourg</a>",
+            "source": "commons-desc-page"
+          },
+          "Credit": {
+            "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span> <a rel=\"nofollow\" class=\"external free\" href=\"http://www.legilux.public.lu/leg/a/archives/1972/0051/a051.pdf#page=2\">http://www.legilux.public.lu/leg/a/archives/1972/0051/a051.pdf#page=2</a>, colors from <a rel=\"nofollow\" class=\"external free\" href=\"http://www.legilux.public.lu/leg/a/archives/1993/0731609/0731609.pdf\">http://www.legilux.public.lu/leg/a/archives/1993/0731609/0731609.pdf</a>",
+            "source": "commons-desc-page"
+          },
+          "Artist": {
+            "value": "Drawn by <a href=\"//commons.wikimedia.org/wiki/User:SKopp\" title=\"User:SKopp\">User:SKopp</a>",
+            "source": "commons-desc-page"
+          },
+          "LicenseShortName": {
+            "value": "Public domain",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "UsageTerms": {
+            "value": "Public domain",
+            "source": "commons-desc-page"
+          },
+          "AttributionRequired": {
+            "value": "false",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "Copyrighted": {
+            "value": "False",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "Restrictions": {
+            "value": "insignia",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "License": {
+            "value": "pd",
+            "source": "commons-templates",
+            "hidden": ""
+          }
+        },
+        "metadata": [
+          {
+            "name": "version",
+            "value": 2
+          },
+          {
+            "name": "width",
+            "value": 512
+          },
+          {
+            "name": "height",
+            "value": 307
+          },
+          {
+            "name": "originalWidth",
+            "value": "100%"
+          },
+          {
+            "name": "originalHeight",
+            "value": "100%"
+          },
+          {
+            "name": "translations",
+            "value": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "File:Luxembourg City Night Wikimedia Commons.jpg",
+    "imageinfo": [
+      {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Luxembourg_City_Night_Wikimedia_Commons.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Luxembourg_City_Night_Wikimedia_Commons.jpg",
+        "mime": "image/jpeg",
+        "mediatype": "BITMAP",
+        "width": 11101,
+        "height": 5860,
+        "extmetadata": {
+          "DateTime": {
+            "value": "2016-07-04 23:12:05",
+            "source": "mediawiki-metadata",
+            "hidden": ""
+          },
+          "ObjectName": {
+            "value": "Luxembourg City Night Wikimedia Commons",
+            "source": "mediawiki-metadata"
+          },
+          "CommonsMetadataExtension": {
+            "value": 1.2,
+            "source": "extension",
+            "hidden": ""
+          },
+          "Categories": {
+            "value": "May 2010 Luxembourg photographs|GFDL|Grund (Luxembourg City)|License migration redundant|Self-published work|Files with coordinates missing SDC location of creation (49\u00b0 N, 6\u00b0 E)|Structures in Luxembourg City at night|Panoramas of Luxembourg City",
+            "source": "commons-categories",
+            "hidden": ""
+          },
+          "Assessments": {
+            "value": "",
+            "source": "commons-categories",
+            "hidden": ""
+          },
+          "GPSLatitude": {
+            "value": "49.611278",
+            "source": "commons-desc-page"
+          },
+          "GPSLongitude": {
+            "value": "6.136143",
+            "source": "commons-desc-page"
+          },
+          "GPSMapDatum": {
+            "value": "WGS-84",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "ImageDescription": {
+            "value": "Panoramic view of Luxembourg city's Grund and its fortifications (UNESCO world heritage), at dusk, in Luxembourg.",
+            "source": "commons-desc-page"
+          },
+          "DateTimeOriginal": {
+            "value": "2010-05-24",
+            "source": "commons-desc-page"
+          },
+          "Credit": {
+            "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+            "source": "commons-desc-page"
+          },
+          "Artist": {
+            "value": "<a href=\"//commons.wikimedia.org/wiki/User:Benh\" title=\"User:Benh\">Benh LIEU SONG</a>",
+            "source": "commons-desc-page"
+          },
+          "LicenseShortName": {
+            "value": "CC BY-SA 3.0",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "UsageTerms": {
+            "value": "Creative Commons Attribution-Share Alike 3.0",
+            "source": "commons-desc-page"
+          },
+          "AttributionRequired": {
+            "value": "true",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "LicenseUrl": {
+            "value": "https://creativecommons.org/licenses/by-sa/3.0",
+            "source": "commons-desc-page"
+          },
+          "Copyrighted": {
+            "value": "True",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "Restrictions": {
+            "value": "",
+            "source": "commons-desc-page",
+            "hidden": ""
+          },
+          "License": {
+            "value": "cc-by-sa-3.0",
+            "source": "commons-templates",
+            "hidden": ""
+          }
+        },
+        "metadata": [
+          {
+            "name": "ImageDescription",
+            "value": "Panoramic view of Luxembourg city's Grund, at dusk, in 2010.\n\n"
+          },
+          {
+            "name": "XResolution",
+            "value": "240/1"
+          },
+          {
+            "name": "YResolution",
+            "value": "240/1"
+          },
+          {
+            "name": "ResolutionUnit",
+            "value": 2
+          },
+          {
+            "name": "Software",
+            "value": "Adobe Photoshop Lightroom 6.4 (Macintosh)"
+          },
+          {
+            "name": "DateTime",
+            "value": "2016:07:05 01:08:23"
+          },
+          {
+            "name": "Artist",
+            "value": "Benh LIEU SONG"
+          },
+          {
+            "name": "Copyright",
+            "value": "CC-by-SA 4.0 unported\n\n"
+          },
+          {
+            "name": "ExposureTime",
+            "value": "8/1"
+          },
+          {
+            "name": "FNumber",
+            "value": "45/10"
+          },
+          {
+            "name": "ISOSpeedRatings",
+            "value": 100
+          },
+          {
+            "name": "ExifVersion",
+            "value": "0230"
+          },
+          {
+            "name": "DateTimeOriginal",
+            "value": "2010:05:23 22:19:26"
+          },
+          {
+            "name": "ShutterSpeedValue",
+            "value": "-3/1"
+          },
+          {
+            "name": "ApertureValue",
+            "value": "433985/100000"
+          },
+          {
+            "name": "GPSLatitude",
+            "value": 49.61125333333333
+          },
+          {
+            "name": "GPSLongitude",
+            "value": 6.135666666666666
+          },
+          {
+            "name": "GPSAltitude",
+            "value": "2727081/10000"
+          },
+          {
+            "name": "GPSVersionID",
+            "value": "0.0.2.2"
+          },
+          {
+            "name": "Rating",
+            "value": "5"
+          },
+          {
+            "name": "DateTimeMetadata",
+            "value": "2016:07:05 03:08:23"
+          },
+          {
+            "name": "OriginalDocumentID",
+            "value": "CE7F74C63CA4049723B2C64B6725287C"
+          },
+          {
+            "name": "Copyrighted",
+            "value": "True"
+          },
+          {
+            "name": "ObjectName",
+            "value": "Luxembourg Grund Dusk\n\n"
+          },
+          {
+            "name": "Keywords",
+            "value": "\n*Casemates\n*Luxembourg"
+          },
+          {
+            "name": "iimVersion",
+            "value": 4
+          },
+          {
+            "name": "MEDIAWIKI_EXIF_VERSION",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  }
+]

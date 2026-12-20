@@ -80,6 +80,8 @@ export function radar(planes, selected) {
       highlight.classList.add("focus-ring");
       highlight.setAttribute("r", "17");
       marker.append(highlight);
+      const eventDot = document.createElementNS(NS, "circle"); eventDot.classList.add("incident-dot");
+      eventDot.setAttribute("r", "4"); eventDot.setAttribute("cx", "-12"); eventDot.setAttribute("cy", "-12"); marker.append(eventDot);
       const symbol = document.createElementNS(NS, "g"),
         path = document.createElementNS(NS, "path");
       path.setAttribute(
@@ -110,7 +112,7 @@ export function radar(planes, selected) {
       "class",
       "plane " +
         SkyTraffic.classify(p).kind +
-        (p.hex === selected?.hex ? " selected" : "")
+        (p.hex === selected?.hex ? " selected" : "") + (p.events?.length ? " notable" : "")
     );
   }
   for (const [key, marker] of markers) {

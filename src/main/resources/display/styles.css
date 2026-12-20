@@ -1107,3 +1107,64 @@ body:not(.nest) #movement, .nest #movement { font-size: 13px; letter-spacing: 0;
 .plane.selected .focus-ring { fill: #07171a90; stroke: var(--lime); stroke-width: 2.5px; opacity: 1; filter: drop-shadow(0 0 4px #d7ff8270); }
 .plane.selected text { fill: var(--lime); font-weight: 700; }
 .nest .heading .focus-label { font-size: 12px; }
+
+.flight-events { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.flight-events[hidden], .nearby-event[hidden] { display: none; }
+.flight-event { display: inline-block; max-width: 230px; border: 1px solid; border-radius: 6px; padding: 4px 7px; font-size: 11px; line-height: 1.4; margin-top: 6px; }
+.event-notice { color: #ffda9c; border-color: #ffcf7b70; background: #3b2b14b3; }
+.event-emergency { color: #ffc7c4; border-color: #ff8a8170; background: #49221fc9; }
+.nearby-event { position: absolute; top: 40px; left: 12px; right: 12px; z-index: 2; color: #ffda9c; background: #172426ee; border-left: 2px solid #ffcf7b; padding: 6px 9px; font-size: 11px; line-height: 1.4; }
+.incident-dot { display: none; }
+.plane.notable .incident-dot { display: initial; fill: #ffcf7b; stroke: #07171a; stroke-width: 1.5px; }
+#runway-live { max-width: 95%; font-size: 10px; line-height: 1.4; letter-spacing: 0; text-transform: none; }
+.incident-details { grid-column: 1 / -1; }
+.incident-detail { border-left: 2px solid #ffcf7b; padding: 4px 12px; margin-bottom: 16px; }
+.incident-detail p { line-height: 1.5; }
+.incident-detail a { display: block; color: #d7ff82; margin-top: 10px; overflow-wrap: anywhere; }
+.runway-history { margin: 8px 0 20px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 12px; }
+.runway-history summary { cursor: pointer; color: #c1d3cc; }
+.runway-at-control { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0; }
+.runway-at-control label { display: grid; gap: 7px; color: var(--muted); }
+.runway-at-control input { color-scheme: dark; background: #0b1b20; color: var(--ink); border: 1px solid var(--line); padding: 10px; border-radius: 7px; font: inherit; }
+.runway-current { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.runway-current > div { background: #0b1b20; padding: 12px; border-radius: 7px; }
+.runway-current small, .runway-periods small { color: var(--muted); line-height: 1.5; }
+.runway-periods { padding-left: 20px; max-height: 360px; overflow: auto; }
+.runway-periods li { padding: 8px 0 12px; border-top: 1px solid var(--line); line-height: 1.5; }
+@media (max-width: 760px) { .runway-current { grid-template-columns: 1fr; } }
+.nest .flight-event { font-size: 9px; padding: 3px 5px; }
+
+/* Calm default; deeper analysis stays available beside the movement log. */
+.runway-summary { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 5px 8px; max-width: 100%; }
+.runway-summary #runway-live { max-width: 100%; font-size: 12px; color: #e2ece7; white-space: normal; }
+.runway-summary small { font-size: 9px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.radar-meta { display: none; }
+.log-extras { display: grid; gap: 0; margin-top: 20px; }
+.log-extras > details { margin: 0; padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.log-extras summary { cursor: pointer; color: #c1d3cc; font-size: 13px; }
+.log-extras summary:hover { color: var(--ink); }
+.log-extras details[open] > summary { margin-bottom: 18px; }
+.log-extras .log-stats { margin-top: 0; }
+body:not(.nest) .flight-reference { font-size: 10px; text-transform: none; letter-spacing: .03em; }
+body:not(.nest) .metric .eyebrow { font-size: 10px; letter-spacing: .06em; }
+body:not(.nest) .radar-bottom { gap: 7px; }
+body:not(.nest) .scope { height: calc(100% - 105px); }
+.nest .runway-summary #runway-live { font-size: 10px; }
+
+body:not(.nest) .flight-card.empty .metrics { display: none; }
+body:not(.nest) .flight-card.empty .radar-panel { grid-row: 2 / 4; }
+
+/* An opaque, explicitly labelled alert cannot be mistaken for a background photograph. */
+.heading { flex-wrap: wrap; }
+.emergency-banner { flex: 0 0 100%; box-sizing: border-box; display: grid; gap: 7px; background: #991b1b; color: #fff; border: 2px solid #ffaaa3; border-radius: 9px; padding: 14px 16px; text-align: left; box-shadow: 0 4px 16px #0005; line-height: 1.45; }
+.emergency-banner[hidden] { display: none; }
+.emergency-banner strong { font-size: 17px; font-weight: 700; }
+.emergency-banner span { font-size: 13px; }
+.emergency-banner small { font-size: 11px; color: #fff; }
+.nearby-event.nearby-emergency { background: #991b1b; color: #fff; border: 2px solid #ffaaa3; border-radius: 6px; max-height: 150px; overflow-y: auto; line-height: 1.45; }
+.nest .emergency-banner { gap: 3px; padding: 8px 10px; }
+.nest .emergency-banner strong { font-size: 13px; }
+.nest .emergency-banner span, .nest .emergency-banner small { font-size: 10px; }
+@media (max-width:760px) { .emergency-banner strong { font-size: 15px; } }
+
+.emergency-banner.emergency-advisory { background: #593c16; border-color: #ffcf7b; color: #fff1d5; }

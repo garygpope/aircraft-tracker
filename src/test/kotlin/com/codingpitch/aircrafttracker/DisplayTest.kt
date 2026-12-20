@@ -37,7 +37,7 @@ class DisplayTest {
             testApplication {
                 environment {
                     config =
-                        MapApplicationConfig(
+                        MapApplicationConfig("history.news-enabled" to "false",
                             "history.enabled" to "false",
                             "external.services.flight-data-provider.host" to "127.0.0.1",
                             "external.services.flight-data-provider.port" to

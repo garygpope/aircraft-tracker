@@ -49,8 +49,8 @@ export function airlineHeader(p) {
     ? number.slice(0, 2) + " " + number.slice(2)
     : p.flight || p.hex;
   el("flight-reference").textContent = number
-    ? "Reported flight · callsign " + (p.flight || p.hex)
-    : "CALLSIGN · flight number unavailable";
+    ? "Callsign " + (p.flight || p.hex)
+    : "Callsign";
   const logoCode =
     prefix === "EAI"
       ? "EIN"
